@@ -1,0 +1,29 @@
+{
+  "name": "oltin-bel-resort",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "npm run css && prisma generate && next build",
+    "start": "next start",
+    "db:setup": "node scripts/migrate.mjs",
+    "postinstall": "prisma generate",
+    "css": "tailwindcss -i ./src/style.css -o ./public/site.css --minify && node scripts/fingerprint-assets.mjs",
+    "build:sites": "npm run css && node scripts/build-sites.mjs",
+    "predev": "npm run css"
+  },
+  "dependencies": {
+    "next": "16.5.1",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "@prisma/client": "6.19.3",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "prisma": "6.19.3",
+    "tailwindcss": "^4.1.0",
+    "@tailwindcss/cli": "^4.1.0",
+    "esbuild": "^0.25.0"
+  }
+}
