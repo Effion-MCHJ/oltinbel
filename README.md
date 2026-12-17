@@ -6,42 +6,28 @@ Next.js versiyasi `main` branchida.
 
 ## cPanel'ga o'rnatish
 
-1. **Domen va SSL.** `oltinbel.uz` ni hostingga qo'shing, DNS serverlarini hosting bergan qiymatlarga almashtiring.
-   SSL sertifikat (AutoSSL) chiqqanini tekshiring: sayt http'dan https'ga o'zi yo'naltiradi.
-2. **Baza.** MySQL Databases bo'limida baza va foydalanuvchi yarating, foydalanuvchiga shu bazaga ALL PRIVILEGES bering.
-3. **Kod.** Quyidagi «GitHub orqali» yoki «Zip orqali» usulidan birini tanlang.
-4. **PHP.** MultiPHP Manager'da domen uchun PHP 8.2 ni tanlang. Kerakli kengaytmalar: `pdo_mysql`, `mbstring`, `curl`.
-5. **Sozlama.** `oltinbel-app/config.sample.php` dan `config.php` nusxa oling va to'ldiring: baza ma'lumotlari,
+1. **Domen va SSL.** `oltinbel.uz` DNS serverlarini hosting bergan qiymatlarga almashtiring va SSL sertifikat chiqqanini tekshiring.
+2. **Kod.** File Manager'da `public_html` ichini bo'shating. Git Version Control > Create:
+   Clone URL `https://github.com/Effion-MCHJ/oltinbel.git`, Repository Path `public_html`.
+   Keyin Manage > Checked-Out Branch `php` ekanini tekshiring (`main` da Next.js versiyasi turibdi).
+3. **PHP.** MultiPHP Manager'da domen uchun PHP 8.2. Kerakli kengaytmalar: `pdo_mysql`, `mbstring`, `curl`.
+4. **Baza.** MySQL Databases'da baza va foydalanuvchi yarating, ALL PRIVILEGES bering.
+5. **Sozlama.** `public_html/oltinbel-app/config.sample.php` dan `config.php` nusxa oling va to'ldiring: baza ma'lumotlari,
    `admin_password` (kamida 12 belgi), `auth_secret` (kamida 32 tasodifiy belgi), `site_url` (`https://oltinbel.uz`).
-6. **Tekshirish.** Saytni oching: jadvallar birinchi so'rovda o'zi yaratiladi. `/admin` ga kirib, sinov arizasi yuboring.
-7. **Ochish.** Narx, sig'im va kontaktlar kiritilgach, `config.php` da `'indexable' => true` qiling.
+6. **Tekshirish.** Saytni oching (jadvallar o'zi yaratiladi), `/admin` ga kiring, sinov arizasi yuboring.
+   Narx va kontaktlar kiritilgach, `'indexable' => true` qiling.
 
-### GitHub orqali (Git Version Control)
-
-1. Repo yopiq, shuning uchun hostingga faqat o'qiydigan kalit kerak. cPanel > SSH Access > Manage SSH Keys > Generate a New Key:
-   nomi `id_rsa`, parolsiz. Ochiq qismini (`id_rsa.pub`) GitHub > Settings > Deploy keys ga qo'shing, «Allow write access» ni belgilamang.
-2. Git Version Control > Create. Clone URL: `git@github.com:Effion-MCHJ/oltinbel.git`, Repository Path: `repositories/oltinbel`
-   (`public_html` ichiga emas: `.git` papkasi internetga chiqib qoladi).
-3. Manage > Checked-Out Branch: `php`. `main` da Next.js versiyasi turibdi, u hostingda ishlamaydi.
-4. Pull or Deploy > Update from Remote, keyin Deploy HEAD Commit.
-
-Har yangilanishda 4-qadam takrorlanadi: GitHub'ga push o'zi hostingga chiqmaydi. `scripts/deploy.sh` fayllarni joyiga ko'chiradi.
-`public_html/.htaccess` dagi qo'lda kiritilgan o'zgarishlar deployda o'chadi, cPanel'ning PHP versiyasi bloki saqlanadi.
-
-### Zip orqali
-
-File Manager'da uy papkasiga (`/home/<akkaunt>`, `public_html` ichiga emas) `oltinbel-cpanel.zip` ni yuklab, Extract qiling.
-`public_html` va uning yonida `oltinbel-app` paydo bo'ladi. `.htaccess` almashgani uchun PHP versiyasini (4-qadam) zip ochilgandan keyin tanlang.
-
-Domen papkasi `public_html` bo'lmasa, `public_html` ichidagilarni domen papkasiga, `oltinbel-app` ni esa shu papkaning yoniga qo'ying. Git usulida `scripts/deploy.sh` dagi `WEB` ni o'zgartiring.
-`public_html` da hostingning `index.html` fayli bo'lsa, o'chiring.
+Repo ochiq bo'lishi kerak: yopiq repo uchun hostingga SSH kalit qo'yish talab qilinadi.
 
 **Xato bo'lsa.** «Сервис временно недоступен» sahifasi sababi cPanel > Errors yoki domen papkasidagi `error_log` da, `Oltin Bel:` bilan boshlanadi.
 
 ## Yangilash va zaxira
 
-Git'da: Update from Remote, keyin Deploy HEAD Commit. Zip'da: yangi zip'ni o'sha joyga ustidan oching va PHP versiyasini qayta tekshiring. `config.php`, `public_html/uploads` va baza ikkala usulda ham o'zgarmaydi.
-Zaxira uchun bazani (phpMyAdmin > Export), `public_html/uploads` va `config.php` ni saqlang.
+Git Version Control > Manage > Pull or Deploy > **Update from Remote**. Deploy tugmasi kerak emas.
+`config.php`, yuklangan rasmlar (`public_html/uploads`) va baza git'da yo'q, shuning uchun o'zgarmaydi.
+Zaxira uchun aynan shu uchtasini saqlang. Serverda boshqa fayllarni qo'lda tahrirlamang: yangilanish to'xtab qoladi.
+
+Git ishlamasa: `npm run package` yaratgan zip'ni uy papkasiga (`/home/<akkaunt>`) oching va PHP versiyasini shundan keyin tanlang.
 
 ## Telegram va Bitrix24
 
@@ -54,6 +40,7 @@ Yuborish natijasi `/admin` jurnalida ko'rinadi. Yuborilmagan ariza ham bazada sa
 
 | Yo'l | Vazifasi |
 | --- | --- |
+| `.htaccess` | So'rovlarni ichki `public_html/` ga yo'naltiradi, qolgan papkalarni yopadi |
 | `public_html/` | Veb-papka: `index.php`, `.htaccess`, rasmlar, yig'ilgan CSS/JS, `uploads/` |
 | `oltinbel-app/src/server.php` | Marshrutlar, tekshiruv, sessiya, arizalar, admin API |
 | `oltinbel-app/src/view.php`, `admin.php` | Mehmon sahifasi va admin panel shablonlari |

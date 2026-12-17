@@ -1,4 +1,0 @@
----
-deployment:
-  tasks:
-    - /bin/sh scripts/deploy.sh
