@@ -1,0 +1,8 @@
+# Faqat ilova yuklagan rasm va videolar ochiladi. Skriptlar bu papkada ishlamaydi.
+Require all denied
+<FilesMatch "^[0-9a-f-]{36}\.(jpg|png|webp|mp4)$">
+  Require all granted
+</FilesMatch>
+<IfModule mod_headers.c>
+  Header set Cache-Control "public, max-age=31536000, immutable"
+</IfModule>

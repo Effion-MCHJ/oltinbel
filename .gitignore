@@ -1,11 +1,6 @@
 node_modules/
-.next/
 dist/
-.env
-.env.local
-.sites-checkout/
-data/
-*.db*
-worker/assets.generated.js
-public/styles/site-*.css
-public/scripts/guest-*.js
+oltinbel-app/config.php
+public_html/uploads/*
+!public_html/uploads/.htaccess
+.DS_Store

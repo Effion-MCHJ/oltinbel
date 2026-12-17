@@ -1,70 +1,52 @@
-# OLTIN BEL Resort
+# OLTIN BEL Resort — PHP versiya
 
-Русскоязычный сайт горного курорта в Кумушкане. Главная страница, подбор размещения, форма заявки и защищённая панель управления по адресу /admin. Подбор учитывает указанную вместимость. Наличие на конкретные даты подтверждает менеджер.
+Kumushkondagi kurort sayti: 4 tilli bosh sahifa, ariza formasi va `/admin` paneli.
+Oddiy cPanel hosting uchun: PHP 8.2 va MySQL/MariaDB. Composer, Node.js va SSH kerak emas.
+Next.js versiyasi `main` branchida.
 
-## Самостоятельный запуск
+## cPanel'ga o'rnatish
 
-Требуются Node.js 24 LTS и npm. Из корня проекта:
+1. **Domen va SSL.** `oltinbel.uz` ni hostingga qo'shing, DNS serverlarini hosting bergan qiymatlarga almashtiring.
+   cPanel'da SSL sertifikat (AutoSSL) chiqqanini tekshiring: sayt http'dan https'ga o'zi yo'naltiradi.
+2. **PHP.** MultiPHP Manager'da domen uchun PHP 8.2 ni tanlang. Kerakli kengaytmalar: `pdo_mysql`, `mbstring`, `curl`.
+3. **Baza.** MySQL Databases bo'limida baza va foydalanuvchi yarating, foydalanuvchiga shu bazaga ALL PRIVILEGES bering.
+4. **Fayllar.** File Manager'da uy papkasiga (`/home/<akkaunt>`, `public_html` ichiga emas) `oltinbel-cpanel.zip` ni yuklab,
+   Extract qiling. `public_html` va uning yonida `oltinbel-app` paydo bo'ladi. `public_html` da hostingning `index.html` fayli bo'lsa, o'chiring.
+5. **Sozlama.** `oltinbel-app/config.sample.php` dan `config.php` nusxa oling va to'ldiring: baza ma'lumotlari,
+   `admin_password` (kamida 12 belgi), `auth_secret` (kamida 32 tasodifiy belgi), `site_url` (`https://oltinbel.uz`).
+6. **Tekshirish.** Saytni oching: jadvallar birinchi so'rovda o'zi yaratiladi. `/admin` ga kirib, sinov arizasi yuboring.
+7. **Ochish.** Narx, sig'im va kontaktlar kiritilgach, `config.php` da `'indexable' => true` qiling.
 
-1. Скопируйте .env.example в .env.
-2. Заполните ADMIN_LOGIN, ADMIN_PASSWORD (от 12 символов) и AUTH_SECRET (от 32 символов). Создать случайный секрет можно командой openssl rand -hex 32.
-3. Создайте каталог data. В исходной конфигурации SQLite размещается в data/resort.db, а медиа — в data/media.
-4. Выполните npm ci, npm run db:setup, npm run build, npm start.
-5. Откройте http://localhost:3000 и http://localhost:3000/admin. Для разработки используйте npm run css и npm run dev.
+Domen papkasi `public_html` bo'lmasa, `public_html` ichidagilarni domen papkasiga, `oltinbel-app` ni esa shu papkaning yoniga qo'ying.
 
-В Windows каталог data можно создать командой mkdir data, файл переменных — командой Copy-Item .env.example .env в PowerShell. Next.js и Prisma CLI загружают настройки из .env.
+**Xato bo'lsa.** «Сервис временно недоступен» sahifasi sababi cPanel > Errors yoki domen papkasidagi `error_log` da, `Oltin Bel:` bilan boshlanadi.
 
-Для размещения Node-версии задайте SITE_URL с полным URL. Выделите постоянный диск для SQLite и UPLOAD_DIR. При использовании прокси укажите TRUSTED_IP_HEADER только для заголовка, который прокси всегда перезаписывает; без него лимит общий на приложение. Панель рассчитана на один общий логин менеджера. При изменении логина, пароля или секрета старые сессии перестают действовать.
+## Yangilash va zaxira
 
-## ChatGPT Sites
+Yangi zip'ni o'sha joyga ustidan oching. `config.php`, `public_html/uploads` va baza zip'da yo'q, shuning uchun o'zgarmaydi.
+Zaxira uchun bazani (phpMyAdmin > Export), `public_html/uploads` va `config.php` ni saqlang.
 
-Публикация использует тот же интерфейс, валидацию, правила доступа и бизнес-логику, собранные в Cloudflare Worker. Данные хранятся в D1, загрузки — в R2. Самостоятельная версия работает на Next.js App Router, Tailwind CSS, Prisma ORM, SQLite и локальном хранилище. Данные двух размещений независимы.
+## Telegram va Bitrix24
 
-Для сборки выполните npm run build:sites. Манифест .openai/hosting.json указывает привязки DB и BUCKET. Миграция из drizzle/ применяется при публикации. При первой настройке опубликованного сайта владелец открывает /admin под своей учётной записью ChatGPT и назначает логин и пароль. Для другого размещения в Sites можно задать ADMIN_LOGIN, ADMIN_PASSWORD и AUTH_SECRET в переменных окружения и повторно развернуть проект. Эти параметры имеют приоритет над первым способом. Не меняйте AUTH_SECRET для учётной записи, созданной на сайте, без одновременной настройки новых учётных данных. Пароль, секрет сессии, токен Telegram и вебхук Битрикс24 храните как секретные переменные.
+- `telegram_bot_token` va `telegram_chat_id`: bot guruhga qo'shilgan va yozish huquqiga ega bo'lishi kerak.
+- `bitrix24_webhook_url`: CRM ruxsatli kiruvchi webhook, `https://portal.example/rest/123/secret/`.
 
-## Управление контентом
+Yuborish natijasi `/admin` jurnalida ko'rinadi. Yuborilmagan ariza ham bazada saqlanadi, avtomatik qayta yuborish yo'q.
 
-- В настройках меняются название, заголовки, описание, логотип, медиа первого экрана, баннер, контакты, ссылки, карта и SEO.
-- Категории влияют на фильтры. У размещения меняются галерея, удобства, вместимость, цена за ночь, порядок и видимость. Ноль означает, что вместимость или цена уточняется.
-- Для инфраструктуры и активностей можно загрузить фото. У инфраструктуры есть отдельное поле часов работы. Отзывы и FAQ добавляются вручную. Порядок задаётся числом, меньшее значение показывается раньше.
-- Галереи принимают до 16 фото. Загрузка одного JPEG, PNG, WebP или MP4 ограничена 8 МБ. Для большого видео укажите прямой HTTPS-адрес MP4.
-- В графах журнала видны дата отправки по Ташкенту, контакты, даты поездки, комментарий, статус заявки и результат отправки в каждый канал. Смена статуса не отправляет гостю сообщение автоматически.
+## Tuzilishi
 
-Иллюстрации и описание места взяты из предоставленного PDF. Фактические цены, вместимость и расписание внесите после сверки с отелем. Телефон и мессенджеры появятся после заполнения соответствующих полей. Маршрут в начальной конфигурации ведёт на поиск курорта по названию. Для точной точки обновите ссылку и встраиваемую карту.
-
-## Битрикс24 и Telegram
-
-- BITRIX24_WEBHOOK_URL принимает основу входящего вебхука вида https://portal.example/rest/123/secret/ с разрешением CRM и правом создания лида. Сервер добавляет crm.lead.add.json. Метод создаёт лид с заголовком, именем, телефоном, комментарием и SOURCE_ID WEB.
-- TELEGRAM_BOT_TOKEN и TELEGRAM_CHAT_ID задаются в окружении. Добавьте своего бота в гостиничную группу с правом отправки сообщений. Сообщение содержит ссылку на контакт по номеру в Telegram и весь запрос.
-- После сохранения заявки сервер отправляет два запроса параллельно. Отказ канала отображается в журнале. Повторная отправка по кнопке, автоматические ретраи и подключение к PMS для проверки остатков не входят в сборку.
-- Без действующих секретов канал отражается как «Не настроено». Обновление через панель для вебхуков не реализовано; настройки интеграций ведутся в окружении. Проверяйте первый реальный запрос на своём портале и в своей группе.
-
-## SEO
-
-Одна публичная каноническая страница с русским title, description, Open Graph и разметкой Schema.org Resort. Для приватной публикации индексация закрыта. Для открытого размещения задайте окончательный SITE_URL, переключите INDEXABLE=true и обеспечьте публичный доступ. Sitemap включает индексируемую главную. Админ-панель закрыта от индексации и требует авторизации. Реальные контакты и точный адрес вводятся в редакторе перед открытием сайта для гостей.
-
-## Структура
-
-| Путь | Назначение |
+| Yo'l | Vazifasi |
 | --- | --- |
-| app/[[...path]]/route.js | Точка входа Next.js App Router |
-| src/view.js, src/admin.js | Серверные представления гостевой страницы и редактора |
-| public/guest.js, public/admin.js | Взаимодействия гостя и администратора |
-| src/server.js | Маршрутизация HTTP, подпись сессий, заявки и интеграции |
-| src/store.js, src/node-store.js | Хранилища D1/R2 и Prisma/SQLite/локальные файлы |
-| src/content.js | Начальные данные из макета |
-| src/style.css, public/media/ | Tailwind CSS и фотографии |
-| prisma/ | Схема и миграция SQLite |
-| drizzle/ | Миграция D1 |
-| worker/index.js, scripts/build-sites.mjs | Сборка Cloudflare Worker для Sites |
-| .env.example | Переменные для самостоятельного запуска |
+| `public_html/` | Veb-papka: `index.php`, `.htaccess`, rasmlar, yig'ilgan CSS/JS, `uploads/` |
+| `oltinbel-app/src/server.php` | Marshrutlar, tekshiruv, sessiya, arizalar, admin API |
+| `oltinbel-app/src/view.php`, `admin.php` | Mehmon sahifasi va admin panel shablonlari |
+| `oltinbel-app/src/store.php`, `schema.sql` | MySQL |
+| `oltinbel-app/src/delivery.php` | Telegram va Bitrix24 |
+| `oltinbel-app/src/content.php`, `translations.php` | Boshlang'ich kontent va tarjimalar |
+| `assets/` | CSS va JS manbalari |
 
-## Схема данных
+## Ishlab chiqish
 
-| Модель | Поля |
-| --- | --- |
-| Content | id, kind, data. JSON с настройками, записями разделов и отметками удаления |
-| Booking | id, createdAt, status, data, bitrix, telegram. Имя, телефон, состав гостей, даты и снимок выбранного размещения хранятся в data |
-| RateLimit | id, count, until. Счётчик и срок действия ограничения |
+CSS/JS yoki shablondagi klasslar o'zgarsa, `npm ci` va `npm run build`. cPanel zip'i uchun `npm run package`: natija `dist/oltinbel-cpanel.zip`.
 
-Список API: POST /api/bookings, POST /api/admin/setup (при первичной настройке владельцем Sites), POST /api/admin/login, POST /api/admin/logout, PUT /api/admin/settings, PUT и DELETE /api/admin/content, PUT /api/admin/status, POST /api/admin/upload. Загрузки читаются через /uploads/{id}.{ext}.
+Limitlar: bir IP'dan 10 daqiqada 12 ta ariza, 15 daqiqada 8 ta login urinishi. Fayl 8 MB gacha.
