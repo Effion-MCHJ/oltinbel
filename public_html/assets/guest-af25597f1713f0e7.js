@@ -16,11 +16,18 @@ const t=(key,vars={})=>(Object.hasOwn(messages,key)?messages[key]:key).replace(/
 const money = new Intl.NumberFormat(locale);
 const plurals = new Intl.PluralRules(locale);
 const header = document.querySelector('.header');
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
 let currentRoom;
 const state = {arrival:'',departure:'',adults:1,children:0,room:'',name:'',phone:'',comment:''};
 const today = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tashkent'}).format();
 let category = '';
 let party = 0;
+
+// Harakatni kamaytirish yoqilgan bo'lsa, hech narsa qimirlamaydi.
+function enter(element, from, {duration=700,delay=0}={}) {
+  if (calm.matches) return;
+  element.animate([{opacity:0,...from},{opacity:1,translate:'0 0',scale:'1'}],{duration,delay,easing:'cubic-bezier(.22,1,.36,1)',fill:'backwards'});
+}
 
 function refresh(form) {
   for (const key of Object.keys(state)) if (form.elements[key] && form.elements[key].value !== String(state[key])) form.elements[key].value = state[key];
@@ -113,6 +120,7 @@ function selectCategory(value) {
   category=value;
   all('[data-filter]').forEach(item=>item.setAttribute('aria-pressed',String(item.dataset.filter===value)));
   const count=filterRooms();
+  all('[data-room-card]:not([hidden])').forEach((card,i)=>{if(!card.classList.contains('reveal'))enter(card,{scale:'.95'},{duration:450,delay:i*60});});
   quickFeedback.textContent=party?t('Подходящих по вместимости номеров: {count}. Наличие подтвердит менеджер.',{count}):'';
 }
 function showPhoto(viewer, step=0) {
@@ -123,6 +131,7 @@ function showPhoto(viewer, step=0) {
   const image=viewer.querySelector('img');
   image.src=entry.url;
   image.alt=entry.title;
+  if(step)enter(image,{translate:step*32+'px 0'},{duration:380});
   viewer.querySelector('[data-photo-caption]').textContent=entry.title;
   viewer.querySelector('output').value=(slides.index+1)+' / '+slides.entries.length;
   all('[data-photo]',viewer).forEach(button=>{button.hidden=slides.entries.length<2;});
@@ -240,6 +249,12 @@ if (highlightsToggle) {
     highlightsToggle.setAttribute('aria-pressed',String(paused));
   });
 }
+const navigation = document.getElementById('navigation');
+const menuButton = document.querySelector('.menu');
+function toggleMenu(open) {
+  navigation.classList.toggle('open',open);
+  menuButton.setAttribute('aria-expanded',String(open));
+}
 document.addEventListener('click',event => {
   const button = event.target.closest('button');
   if (!button) return;
@@ -272,15 +287,50 @@ document.addEventListener('click',event => {
   if (button.hasAttribute('data-tab')) {
     const switcher = button.closest('[data-switcher]');
     all('[data-tab]',switcher).forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
-    all('[data-pane]',switcher).forEach(item=>{item.hidden=item.dataset.pane!==button.dataset.tab;});
+    all('[data-pane]',switcher).forEach(item=>{
+      const opened=item.hidden&&item.dataset.pane===button.dataset.tab;
+      item.hidden=item.dataset.pane!==button.dataset.tab;
+      if(opened)enter(item,{translate:'0 18px'},{duration:500});
+    });
   }
   if (button.hasAttribute('data-photo')) showPhoto(button.closest('[data-viewer]'),Number(button.dataset.photo));
   if (button.classList.contains('menu')) {
-    const nav = document.getElementById('navigation');
-    button.setAttribute('aria-expanded',String(nav.classList.toggle('open')));
+    toggleMenu(!navigation.classList.contains('open'));
   }
 });
-all('#navigation a').forEach(a=>a.addEventListener('click',()=>{
-  a.closest('nav').classList.remove('open');
-  document.querySelector('.menu').setAttribute('aria-expanded','false');
-}));
+all('a',navigation).forEach(a=>a.addEventListener('click',()=>toggleMenu(false)));
+document.addEventListener('keydown',event=>{
+  if(event.key!=='Escape' || !navigation.classList.contains('open'))return;
+  toggleMenu(false);
+  menuButton.focus();
+});
+
+// Bosh ekran rasmi sahifadan sekinroq siljiydi.
+const heroImage = document.querySelector('.hero-media img');
+let heroFrame = 0;
+function moveHero() {
+  heroFrame = 0;
+  const y = calm.matches ? 0 : Math.min(window.scrollY,window.innerHeight*1.2);
+  heroImage.style.translate = '0 '+(y*.2).toFixed(1)+'px';
+}
+if (heroImage) {
+  window.addEventListener('scroll',()=>{heroFrame ||= requestAnimationFrame(moveHero);},{passive:true});
+  moveHero();
+}
+
+// Ekrandan pastdagi bloklar ko'ringanda navbat bilan chiqadi. JS ishlamasa, hammasi oddiy ko'rinadi.
+if (!calm.matches && 'IntersectionObserver' in window) {
+  const observer = new IntersectionObserver(entries=>{
+    entries.filter(entry=>entry.isIntersecting).forEach(({target},i)=>{
+      observer.unobserve(target);
+      target.classList.remove('reveal');
+      enter(target,target.matches('.photo-tile')?{scale:'.94'}:{translate:'0 36px'},{duration:850,delay:Math.min(i,5)*90});
+    });
+  },{rootMargin:'0px 0px -8% 0px'});
+  for (const block of all('.section-head,.section .chips,.room-card,.territory-picker,.feature,.rates-intro,.rate-card,.photo-tile,.gallery-more,figure.card,.faqs details,.contact>*,.book-wrap>*,.footer-content h2,.footer-grid>*')) {
+    const box = block.getBoundingClientRect();
+    if (!box.height || box.top < window.innerHeight) continue;
+    block.classList.add('reveal');
+    observer.observe(block);
+  }
+}

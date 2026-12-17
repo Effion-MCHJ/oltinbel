@@ -434,7 +434,7 @@ HTML;
     $body = <<<HTML
 <div class="resort" id="top" data-messages="$messages"><a class="skip" href="#main">{$t('К содержанию')}</a><header class="header"><div class="container bar">$brand
 <nav id="navigation" aria-label="{$t('Основное меню')}">$nav</nav>
-<div class="flex items-center gap-2">$languageMenu<button class="btn outline menu" type="button" aria-controls="navigation" aria-expanded="false">{$t('Меню')}</button><button class="btn clay" type="button" data-open-booking>{$t('Забронировать')}</button></div></div></header>
+<div class="flex items-center gap-2">$languageMenu<button class="menu" type="button" aria-controls="navigation" aria-expanded="false" aria-label="{$t('Меню')}"><span aria-hidden="true"></span></button><button class="btn clay" type="button" data-open-booking>{$t('Забронировать')}</button></div></div></header>
 <main id="main">
 <section class="hero" aria-labelledby="hero-title">
 <div class="hero-media">$hero</div>

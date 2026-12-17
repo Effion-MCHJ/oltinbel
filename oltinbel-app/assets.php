@@ -1,7 +1,7 @@
 <?php
 // npm run build yaratadi.
 return [
-    'site.css' => '/assets/site-b4b49c6ceb5f0238.css',
-    'guest.js' => '/assets/guest-306d9dc53dcc017b.js',
+    'site.css' => '/assets/site-8a669f11a1f95876.css',
+    'guest.js' => '/assets/guest-af25597f1713f0e7.js',
     'admin.js' => '/assets/admin-064d000755e611da.js',
 ];
