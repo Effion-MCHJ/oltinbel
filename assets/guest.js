@@ -293,6 +293,10 @@ document.addEventListener('click',event => {
       if(opened)enter(item,{translate:'0 18px'},{duration:500});
     });
   }
+  if (button.hasAttribute('data-slide')) {
+    const track=button.closest('[data-slider]').querySelector('[data-track]');
+    track.scrollBy({left:track.clientWidth*Number(button.dataset.slide),behavior:'smooth'});
+  }
   if (button.hasAttribute('data-photo')) showPhoto(button.closest('[data-viewer]'),Number(button.dataset.photo));
   if (button.classList.contains('menu')) {
     toggleMenu(!navigation.classList.contains('open'));
@@ -334,3 +338,19 @@ if (!calm.matches && 'IntersectionObserver' in window) {
     observer.observe(block);
   }
 }
+
+// Hudud bo'limidagi suratlar slayderi: hisoblagich va tugmalar holati.
+all('[data-slider]').forEach(slider=>{
+  const track=slider.querySelector('[data-track]');
+  const count=slider.querySelector('[data-count]');
+  const [prev,next]=slider.querySelectorAll('[data-slide]');
+  const total=track.children.length;
+  const sync=()=>{
+    const index=Math.round(track.scrollLeft/Math.max(1,track.clientWidth));
+    count.textContent=(index+1)+' / '+total;
+    prev.disabled=index<=0;
+    next.disabled=index>=total-1;
+  };
+  track.addEventListener('scroll',()=>requestAnimationFrame(sync),{passive:true});
+  sync();
+});

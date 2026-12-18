@@ -12,10 +12,8 @@ function fields(form) {
   for (const element of form.querySelectorAll('input[type=checkbox]')) data[element.name]=element.checked;
   for (const element of form.querySelectorAll('input[type=number]')) data[element.name]=Number(element.value);
   if(form.dataset.kind==='category')data.description='';
-  if(form.dataset.kind==='room'){
-    data.tags=(data.tags||'').split(',').map(x=>x.trim()).filter(Boolean);
-    data.photos=new FormData(form).getAll('photos').map(x=>x.trim()).filter(Boolean);
-  }
+  if(form.dataset.kind==='room')data.tags=(data.tags||'').split(',').map(x=>x.trim()).filter(Boolean);
+  if(form.dataset.kind==='room'||form.dataset.kind==='facility')data.photos=new FormData(form).getAll('photos').map(x=>x.trim()).filter(Boolean);
   return data;
 }
 function refresh(form) {

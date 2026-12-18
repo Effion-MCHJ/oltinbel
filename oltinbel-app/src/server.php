@@ -134,7 +134,7 @@ function entity_input(string $kind, Input $in): array
             'tags' => $in->list('tags', 25, 70), 'photos' => $in->list('photos', 16, 1600, true),
         ];
     } elseif ($kind === 'facility') {
-        $record += ['photo' => $in->url('photo'), 'hours' => $in->text('hours', 150)];
+        $record += ['photo' => $in->url('photo'), 'hours' => $in->text('hours', 150), 'photos' => $in->list('photos', 16, 1600, true)];
     } elseif ($kind === 'activity') {
         $record += ['photo' => $in->url('photo'), 'group' => $in->text('group', 100, 1)];
     }

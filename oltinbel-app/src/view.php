@@ -2,7 +2,6 @@
 declare(strict_types=1);
 
 const SOCIAL = ['instagram' => 'Instagram', 'telegram' => 'Telegram', 'youtube' => 'YouTube'];
-const PARK_ICON = '<svg width="25" height="22" viewBox="0 0 25 22" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 18 8 7l4 6 5-10 7 15M5 18h15M7 9l1 3 2-2m5-3 2 3 2-3"/></svg>';
 const FOOTER_ICONS = [
     'address' => '<path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
     'route' => '<path d="M6 18 18 6M9 6h9v9"/>',
@@ -39,7 +38,7 @@ function img($url, string $alt, string $extra = ''): string
 function brand(array $s, string $href): string
 {
     [$name, $suffix] = substr($s['name'], -7) === ' Resort' ? [substr($s['name'], 0, -7), '<small>RESORT</small>'] : [$s['name'], ''];
-    $mark = $s['logo'] ? img($s['logo'], '') : '<span class="mark">' . PARK_ICON . '</span>';
+    $mark = img($s['logo'] ?: '/media/logo-emblem.webp', '', 'width="58" height="58"');
     return '<a class="brand" href="' . $href . '">' . $mark . '<span>' . esc($name) . $suffix . '</span></a>';
 }
 
@@ -110,15 +109,23 @@ function section_head(string $title, string $copy = ''): string
 
 function gallery_section(array $s, array $rooms, array $facilities, Closure $t): string
 {
+    // Avval har bir xonaning ikkita surati, keyin hudud obyektlari: galereyaning birinchi qatorida ikkalasi ham ko'rinadi.
     $all = [['url' => $s['hero'], 'title' => $s['name'] . ' — ' . $t('территория')]];
+    $rest = [];
     foreach ($rooms as $r) {
         foreach ($r['photos'] ?? [] as $i => $url) {
-            $all[] = ['url' => $url, 'title' => $r['title'] . ($i ? ' — ' . $t('фото') . ' ' . ($i + 1) : '')];
+            $entry = ['url' => $url, 'title' => $r['title'] . ($i ? ' — ' . $t('фото') . ' ' . ($i + 1) : '')];
+            if ($i < 2) {
+                $all[] = $entry;
+            } else {
+                $rest[] = $entry;
+            }
         }
     }
     foreach ($facilities as $f) {
         $all[] = ['url' => $f['photo'], 'title' => $f['title']];
     }
+    $all = array_merge($all, $rest);
     $unique = [];
     foreach ($all as $entry) {
         if (safe_url($entry['url']) !== '') {
@@ -156,11 +163,25 @@ function hours_line(array $x): string
     return !empty($x['hours']) ? '<strong>' . esc($x['hours']) . '</strong>' : '';
 }
 
+function facility_slider(array $x, Closure $t): string
+{
+    $photos = array_values(array_unique(array_filter([$x['photo'] ?? '', ...($x['photos'] ?? [])], 'safe_url')));
+    $count = count($photos);
+    $slides = each($photos, static fn (string $url, int $i): string => img($url, $count > 1 ? $x['title'] . ' — ' . ($i + 1) . '/' . $count : $x['title'], 'loading="lazy" width="960" height="650"'));
+    if ($count < 2) {
+        return '<div class="territory-slider">' . $slides . '</div>';
+    }
+    return '<div class="territory-slider" data-slider><div class="territory-track" data-track>' . $slides . '</div>'
+        . '<button type="button" class="slider-arrow prev" data-slide="-1" aria-label="' . $t('Предыдущее фото') . '">‹</button>'
+        . '<button type="button" class="slider-arrow next" data-slide="1" aria-label="' . $t('Следующее фото') . '">›</button>'
+        . '<span class="slider-count" data-count aria-live="polite">1 / ' . $count . '</span></div>';
+}
+
 function territory(array $list, Closure $t): string
 {
     $tabs = each($list, static fn (array $x, int $i): string => '<button type="button" data-tab="' . $i . '" aria-controls="facility-' . $i . '" aria-pressed="' . ($i ? 'false' : 'true') . '">' . img($x['photo'], '', 'loading="lazy"') . '<span>' . esc($x['title']) . '</span><span class="territory-chevron" aria-hidden="true">›</span></button>');
     $panels = each($list, static fn (array $x, int $i): string => '<article class="territory-panel" data-pane="' . $i . '" id="facility-' . $i . '" ' . ($i ? 'hidden' : '') . ">\n    "
-        . img($x['photo'], $x['title'], 'loading="lazy" width="960" height="650"') . '<div><h3>' . esc($x['title']) . '</h3><p>' . esc($x['description']) . '</p>' . hours_line($x) . "</div>\n  </article>");
+        . facility_slider($x, $t) . '<div><h3>' . esc($x['title']) . '</h3><p>' . esc($x['description']) . '</p>' . hours_line($x) . "</div>\n  </article>");
     return <<<HTML
 <div class="territory-picker" data-switcher>
   <div class="territory-controls" role="group" aria-label="{$t('Объекты на территории')}">$tabs</div>
@@ -215,13 +236,19 @@ function email_link(string $email): string
     return '<a href="mailto:' . str_replace('%40', '@', rawurlencode($email)) . '">' . esc($email) . '</a>';
 }
 
+const SOCIAL_ICONS = [
+    'instagram' => '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.4" cy="6.6" r="1.3" fill="currentColor"/></svg>',
+    'telegram' => '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.4 3.6 2.9 10.8c-1.2.5-1.2 1.2-.2 1.5l4.7 1.5 1.8 5.6c.2.6.1.9.8.9.5 0 .7-.2 1-.5l2.3-2.2 4.8 3.5c.9.5 1.5.2 1.7-.8l3.1-14.7c.3-1.3-.5-1.9-1.5-1.5Zm-3.3 3.6-8.9 8-.3 3.6-1.6-5 10.4-6.6c.5-.3.9-.1.4 0Z"/></svg>',
+    'youtube' => '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M22.5 7.2a2.8 2.8 0 0 0-2-2C18.7 4.7 12 4.7 12 4.7s-6.7 0-8.5.5a2.8 2.8 0 0 0-2 2C1 9 1 12 1 12s0 3 .5 4.8a2.8 2.8 0 0 0 2 2c1.8.5 8.5.5 8.5.5s6.7 0 8.5-.5a2.8 2.8 0 0 0 2-2c.5-1.8.5-4.8.5-4.8s0-3-.5-4.8ZM9.8 15.3V8.7l5.7 3.3-5.7 3.3Z"/></svg>',
+];
+
 /** @return string[] */
 function social_links(array $s): array
 {
     $links = [];
     foreach (SOCIAL as $key => $label) {
         if (safe_url($s[$key]) !== '') {
-            $links[] = external_link($s[$key], $label);
+            $links[] = '<a class="social-icon social-' . $key . '" href="' . safe_url($s[$key]) . '" target="_blank" rel="noopener noreferrer" aria-label="' . $label . '" title="' . $label . '">' . SOCIAL_ICONS[$key] . '</a>';
         }
     }
     return $links;
@@ -229,8 +256,10 @@ function social_links(array $s): array
 
 function site_links(array $s): string
 {
-    $links = array_merge($s['phone'] ? [phone_link($s['phone'])] : [], $s['email'] ? [email_link($s['email'])] : [], social_links($s));
-    return each($links, static fn (string $link): string => '<a class="btn outline" ' . substr($link, 3));
+    $links = array_merge($s['phone'] ? [phone_link($s['phone'])] : [], $s['email'] ? [email_link($s['email'])] : []);
+    $social = implode('', social_links($s));
+    return each($links, static fn (string $link): string => '<a class="btn outline" ' . substr($link, 3))
+        . ($social !== '' ? '<div class="social-icons">' . $social . '</div>' : '');
 }
 
 function highlights(Closure $t): string
@@ -299,7 +328,8 @@ function shell(string $title, string $body, array $options = []): string
     ['head' => $head, 'script' => $script, 'admin' => $admin, 'lang' => $lang] = $options + ['head' => '', 'script' => '', 'admin' => false, 'lang' => 'ru'];
     $script = $script === '' ? '' : '<script src="' . $assets[$script] . '" defer></script>';
     return '<!doctype html><html lang="' . $lang . "\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
-        . '<title>' . esc($title) . '</title><meta name="theme-color" content="#f7f4eb">' . ($admin ? '<meta name="robots" content="noindex,nofollow">' : '') . $head
+        . '<title>' . esc($title) . '</title><meta name="theme-color" content="#f7f4eb">'
+        . '<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/png" href="/media/icon-192.png" sizes="192x192"><link rel="apple-touch-icon" href="/apple-touch-icon.png">' . ($admin ? '<meta name="robots" content="noindex,nofollow">' : '') . $head
         . '<link rel="stylesheet" href="' . $assets['site.css'] . '">' . $script . '</head><body>' . $body . '</body></html>';
 }
 

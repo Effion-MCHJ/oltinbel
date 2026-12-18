@@ -54,6 +54,12 @@ function gallery_row(string $value = ''): string
     return '<div class="gallery-row" data-gallery-row><img src="' . (safe_url($value) ?: '/media/qish-2.webp') . '" alt="" loading="lazy" ' . ($value !== '' ? '' : 'hidden') . '><input name="photos" value="' . esc($value) . '" aria-label="Адрес фото"><div class="actions flex flex-wrap gap-1"><button class="btn outline" type="button" data-move="-1" aria-label="Переместить фото выше">↑</button><button class="btn outline" type="button" data-move="1" aria-label="Переместить фото ниже">↓</button><button class="btn outline" type="button" data-remove-photo>Убрать фото</button></div></div>';
 }
 
+function gallery_editor(array $photos, string $label): string
+{
+    return '<div class="span-all gallery-editor" data-editor><strong>' . esc($label) . '</strong><div data-rows class="grid gap-2">' . each($photos, static fn (string $url): string => gallery_row($url)) . "</div>\n"
+        . '<label class="field"><span>Загрузить фотографии</span><input data-upload type="file" multiple accept="image/jpeg,image/png,image/webp"></label><button class="btn outline" type="button" data-add-photo>Добавить адрес фото</button></div>';
+}
+
 function edit_form(array $x, array $categories): string
 {
     $kind = $x['kind'];
@@ -72,8 +78,9 @@ function edit_form(array $x, array $categories): string
             . input_field('capacity', 'Вместимость (0 — уточняется)', $x['capacity'] ?? 0, 'number', 'min="0" max="50" required') . "\n"
             . input_field('price', 'Цена за ночь в сумах (0 — по запросу)', $x['price'] ?? 0, 'number', 'min="0" required') . "\n"
             . input_field('tags', 'Удобства через запятую', implode(', ', $x['tags'] ?? [])) . "\n"
-            . '<div class="span-all gallery-editor" data-editor><strong>Фотографии в порядке показа</strong><div data-rows class="grid gap-2">' . each($x['photos'] ?? [], static fn (string $url): string => gallery_row($url)) . "</div>\n"
-            . '<label class="field"><span>Загрузить фотографии</span><input data-upload type="file" multiple accept="image/jpeg,image/png,image/webp"></label><button class="btn outline" type="button" data-add-photo>Добавить адрес фото</button></div>';
+            . gallery_editor($x['photos'] ?? [], 'Фотографии в порядке показа');
+    } elseif ($kind === 'facility') {
+        $fields[] = gallery_editor($x['photos'] ?? [], 'Дополнительные фото (листаются после основного)');
     } else {
         $fields[] = '';
     }
