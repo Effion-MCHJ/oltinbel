@@ -210,13 +210,14 @@ function rate_card(array $rate, int $amount, Closure $t, string $tag): string
     $price = $amount > 0 ? $t('от {amount} сум', ['amount' => money($amount, $tag)]) : $t('По запросу');
     $details = each($rate['details'], static fn (string $detail): string => '<li><span aria-hidden="true">✓</span>' . $t($detail) . '</li>');
     $button = $featured ? ' clay' : '';
+    $link = newyear_link();
     return <<<HTML
 <article class="rate-card$class">
 $badge
 <div class="rate-name"><h3>$title</h3><p>{$t($rate['schedule'])}</p></div>
 <div class="rate-amount"><strong>$price</strong><p>{$t('за ночь')}</p></div>
 <ul class="rate-details" role="list">$details</ul>
-<button class="btn$button" type="button" data-rate="{$rate['id']}" data-rate-title="$title" aria-label="{$t('Запросить даты')} — $title">{$t('Запросить даты')}</button>
+<a class="btn$button" href="$link">{$t('Забронировать')}</a>
 </article>
 HTML;
 }
@@ -281,14 +282,25 @@ function footer_contact(string $icon, string $label, string $value): string
     return '<div class="footer-contact"><dt><span class="footer-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' . FOOTER_ICONS[$icon] . '</svg></span>' . $label . '</dt><dd>' . $value . '</dd></div>';
 }
 
+/** Bron va narx tugmalari Yangi yil sahifasini (/newyear) joriy tilda ochadi. */
+function newyear_link(?string $locale = null): string
+{
+    static $current = 'ru';
+    if ($locale !== null) {
+        $current = $locale;
+    }
+    return '/newyear' . ($current === 'ru' ? '' : '?lang=' . $current);
+}
+
 function nav_links(Closure $t): string
 {
-    return "<a href=\"#rooms\">{$t('Номера')}</a><a href=\"#territory\">{$t('Территория и отдых')}</a><a href=\"#prices\">{$t('Цены')}</a><a href=\"#gallery\">{$t('Галерея')}</a><a href=\"#contacts\">{$t('Контакты')}</a>";
+    return "<a href=\"#rooms\">{$t('Номера')}</a><a href=\"#territory\">{$t('Территория и отдых')}</a><a href=\"" . newyear_link() . "\">{$t('Цены')}</a><a href=\"#gallery\">{$t('Галерея')}</a><a href=\"#contacts\">{$t('Контакты')}</a>";
 }
 
 function site_footer(array $s, Closure $t): string
 {
     $deer = img('/media/deer.webp', '', 'loading="lazy"');
+    $newyear = newyear_link();
     $brand = brand($s, '#top');
     $channels = implode('', social_links($s));
     $contacts = implode("\n", [
@@ -308,7 +320,7 @@ function site_footer(array $s, Closure $t): string
 <div class="container footer-content">
 <h2>{$t('До встречи')} <em>{$t('в горах')}</em></h2>
 <div class="footer-grid">
-<div class="footer-brand">$brand<p>{$t('Горный отель в Кумушкане')}</p><button class="btn clay" type="button" data-open-booking>{$t('Забронировать')}</button></div>
+<div class="footer-brand">$brand<p>{$t('Горный отель в Кумушкане')}</p><a class="btn clay" href="$newyear">{$t('Забронировать')}</a></div>
 <dl class="footer-contacts">
 $contacts
 </dl>
@@ -398,6 +410,7 @@ function home(array $s, array $items, string $siteUrl, bool $indexable, string $
 {
     $tag = LANGUAGES[$locale]['tag'];
     $t = translator($locale);
+    $newyear = newyear_link($locale);
     $defaults = site_data()['defaults'];
     $s = translate_fields($s, ['region', 'title', 'intro', 'address', 'promo', 'seoTitle', 'seoDescription', 'receptionHours'], $t);
     $s['map'] = yandex_link($s['map'], $defaults['map']);
@@ -451,7 +464,6 @@ function home(array $s, array $items, string $siteUrl, bool $indexable, string $
     $map = safe_url($s['map']);
     $mapEmbed = safe_url($s['mapEmbed']);
     $siteLinks = site_links($s);
-    $inlineForm = booking_form('inline-form', $rooms, $t);
     $modalForm = booking_form('modal-form', $rooms, $t);
     $footer = site_footer($s, $t);
     $roomViewer = viewer('room-viewer', $t);
@@ -464,7 +476,7 @@ HTML;
     $body = <<<HTML
 <div class="resort" id="top" data-messages="$messages"><a class="skip" href="#main">{$t('К содержанию')}</a><header class="header"><div class="container bar">$brand
 <nav id="navigation" aria-label="{$t('Основное меню')}">$nav</nav>
-<div class="flex items-center gap-2">$languageMenu<button class="menu" type="button" aria-controls="navigation" aria-expanded="false" aria-label="{$t('Меню')}"><span aria-hidden="true"></span></button><button class="btn clay" type="button" data-open-booking>{$t('Забронировать')}</button></div></div></header>
+<div class="flex items-center gap-2">$languageMenu<button class="menu" type="button" aria-controls="navigation" aria-expanded="false" aria-label="{$t('Меню')}"><span aria-hidden="true"></span></button><a class="btn clay" href="$newyear">{$t('Забронировать')}</a></div></div></header>
 <main id="main">
 <section class="hero" aria-labelledby="hero-title">
 <div class="hero-media">$hero</div>
@@ -489,9 +501,9 @@ $faqSection
 <section class="section tinted" id="contacts"><div class="container contact"><div class="contact-copy"><h2>{$t('Как добраться')}</h2><p>$address</p><div class="flex flex-wrap gap-2">
 <a class="btn" href="$map" target="_blank" rel="noopener noreferrer">{$t('Открыть в Яндекс Картах')}</a>$siteLinks</div></div>
 <iframe src="$mapEmbed" title="{$t('Яндекс Карта Кумушкана')}" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin"></iframe></div></section>
-<section class="section book-section" id="booking"><div class="container book-wrap"><div class="book-copy"><h2>{$t('Заявка на бронирование')}</h2><p>{$t('Укажите желаемые даты и телефон. Менеджер свяжется с вами, чтобы подтвердить наличие и условия.')}</p></div>$inlineForm</div></section></main>
+<section class="section book-section" id="booking"><div class="container book-wrap"><div class="book-copy"><h2>{$t('Заявка на бронирование')}</h2><p>{$t('Укажите желаемые даты и телефон. Менеджер свяжется с вами, чтобы подтвердить наличие и условия.')}</p><a class="btn clay" href="$newyear">{$t('Забронировать')}</a></div></div></section></main>
 $footer
-<dialog class="room-dialog" id="room-details" aria-labelledby="room-title"><div class="dialog-head"><h2 id="room-title"></h2><button class="btn outline" type="button" data-close>{$t('Закрыть')}</button></div><div class="room-dialog-inner">$roomViewer<p id="room-description"></p><div class="tags" id="room-tags"></div><div class="room-actions"><div><strong id="room-price"></strong><p id="room-estimate" hidden></p></div><button class="btn clay" type="button" data-room-book>{$t('Забронировать')}</button></div></div></dialog>
+<dialog class="room-dialog" id="room-details" aria-labelledby="room-title"><div class="dialog-head"><h2 id="room-title"></h2><button class="btn outline" type="button" data-close>{$t('Закрыть')}</button></div><div class="room-dialog-inner">$roomViewer<p id="room-description"></p><div class="tags" id="room-tags"></div><div class="room-actions"><div><strong id="room-price"></strong><p id="room-estimate" hidden></p></div><a class="btn clay" href="$newyear">{$t('Забронировать')}</a></div></div></dialog>
 <dialog id="lightbox" class="lightbox" aria-labelledby="lightbox-title"><div class="dialog-head"><h2 id="lightbox-title">{$t('Фотографии курорта')}</h2><button class="btn outline" type="button" data-close>{$t('Закрыть')}</button></div><div class="room-dialog-inner">$siteViewer</div></dialog>
 $film
 <dialog id="reservation" aria-labelledby="reservation-title"><div class="dialog-head"><h2 class="!text-3xl" id="reservation-title">{$t('Заявка на бронирование')}</h2><button class="btn outline" type="button" data-close>{$t('Закрыть')}</button></div>$modalForm</dialog>

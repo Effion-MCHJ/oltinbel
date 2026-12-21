@@ -193,12 +193,15 @@ function focusAnchor(id, selector) {
     target.focus({preventScroll:true});
   }
 }
+// Tezkor forma Yangi yil sahifasini (/newyear) tanlangan sana va mehmonlar bilan ochadi.
 quick.addEventListener('submit', event => {
   event.preventDefault();
   if (!setDates(quick)) return;
-  party = Number(state.adults)+Number(state.children);
-  selectCategory('');
-  focusAnchor('rooms','h2');
+  const query = new URLSearchParams();
+  const lang = new URLSearchParams(location.search).get('lang');
+  if (lang) query.set('lang', lang);
+  for (const key of ['arrival','departure','adults','children']) if (quick.elements[key].value) query.set(key, quick.elements[key].value);
+  location.href = '/newyear?' + query;
 });
 for (const form of forms) form.addEventListener('submit', async event => {
   event.preventDefault();

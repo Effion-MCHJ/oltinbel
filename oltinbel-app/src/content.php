@@ -222,6 +222,8 @@ return [
         'faq' => 'FAQ',
         'review' => 'Отзывы',
     ],
+    // Sotuv sahifalaridan keladigan arizalar tarifi: admin, Telegram va Bitrix'da manba sifatida ko'rinadi.
+    'campaignRates' => ['newyear2027' => 'Новый год 2027 (лендинг)'],
     'statuses' => ['Новая', 'В работе', 'Подтверждена', 'Отменена'],
     'rates' => [
         [

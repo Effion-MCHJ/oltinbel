@@ -268,7 +268,7 @@ final class Server
     private function book(): array
     {
         $in = new Input($this->body());
-        $rates = array_column(site_data()['rates'], 'title', 'id');
+        $rates = array_column(site_data()['rates'], 'title', 'id') + site_data()['campaignRates'];
         try {
             $f = [
                 'name' => $in->text('name', 100, 1), 'phone' => $in->text('phone', 24), 'arrival' => $in->text('arrival', 10), 'departure' => $in->text('departure', 10),
@@ -440,6 +440,11 @@ final class Server
         }
         $siteUrl = rtrim($this->config['site_url'], '/');
         $indexable = $this->config['indexable'] === true && $siteUrl !== '';
+        // Yangi yil sotuv sahifasi: oltinbel.uz/newyear
+        if ($path === '/newyear') {
+            ['settings' => $settings] = $this->store->content();
+            return self::html(landing($settings, landing_select_language($_GET['lang'] ?? null), $this->origin(), $path, $indexable));
+        }
         switch ($path) {
             case '/':
                 ['settings' => $settings, 'items' => $items] = $this->store->content();
@@ -456,7 +461,7 @@ final class Server
                 $rules = $indexable ? "Allow: /\nDisallow: /admin\nDisallow: /api/\nSitemap: $siteUrl/sitemap.xml" : 'Disallow: /';
                 return [200, ['Content-Type' => 'text/plain; charset=utf-8'], "User-agent: *\n$rules\n"];
             case '/sitemap.xml':
-                $urls = $indexable ? implode('', array_map(static fn (string $lang): string => '<url><loc>' . esc($siteUrl . language_path($lang)) . '</loc></url>', array_keys(LANGUAGES))) : '';
+                $urls = $indexable ? implode('', array_map(static fn (string $lang): string => '<url><loc>' . esc($siteUrl . language_path($lang)) . '</loc></url>', array_keys(LANGUAGES))) . '<url><loc>' . esc($siteUrl . '/newyear') . '</loc></url>' : '';
                 return [200, ['Content-Type' => 'application/xml; charset=utf-8'], '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . $urls . '</urlset>'];
         }
         return self::html(message_page('Страница не найдена', '<p class="mt-5"><a class="btn" href="/">На главную</a></p>'), 404);

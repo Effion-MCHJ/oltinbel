@@ -6,7 +6,7 @@ $app = dirname(__DIR__) . '/oltinbel-app';
 ini_set('display_errors', '0');
 ini_set('log_errors', '1');
 
-foreach (['support', 'store', 'delivery', 'server', 'view', 'admin'] as $file) {
+foreach (['support', 'store', 'delivery', 'server', 'view', 'admin', 'landing'] as $file) {
     require $app . '/src/' . $file . '.php';
 }
 
