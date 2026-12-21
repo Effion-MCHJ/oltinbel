@@ -1,6 +1,6 @@
 # OLTIN BEL Resort — PHP versiya
 
-Kumushkondagi kurort sayti: 4 tilli bosh sahifa, ariza formasi va `/admin` paneli.
+Kumushkondagi kurort sayti: 4ta tilli bosh sahifa, ariza formasi va `/admin` paneli.
 Oddiy cPanel hosting uchun: PHP 8.2 va MySQL/MariaDB. Composer, Node.js va SSH kerak emas.
 Next.js versiyasi `main` branchida.
 
