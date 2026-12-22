@@ -30,6 +30,41 @@ function bitrix_deal(array $b, string $hook, int $category, string $comments): a
     return [$hook . '/batch.json', 'deal', ['halt' => 0, 'cmd' => $commands]];
 }
 
+/**
+ * Bitrix24 bitimni aniq xato bilan rad etgan bo'lsa, summasiz qayta urinadi: masalan, portalda UZS valyutasi bo'lmasligi mumkin.
+ * Summa izohda baribir bor. Birinchi urinishda ochilgan kontakt qayta ochilmaydi.
+ */
+function bitrix_retry(array $request, array $body, string $reason): string
+{
+    [$url, , $payload] = $request;
+    $contact = (int) ($body['result']['result']['contact'] ?? 0);
+    unset($payload['cmd']['contact']);
+    $command = preg_replace('/&fields%5B(OPPORTUNITY|CURRENCY_ID)%5D=[^&]*/', '', $payload['cmd']['deal']);
+    // Kontakt ochilmagan bo'lsa, bitim kontaktsiz ochiladi: ism va telefon bitimning o'zida bor.
+    $payload['cmd']['deal'] = str_replace('&fields[CONTACT_IDS][0]=$result[contact]', $contact ? '&fields[CONTACT_IDS][0]=' . $contact : '', $command);
+    $curl = curl_init($url);
+    curl_setopt_array($curl, [
+        CURLOPT_POSTFIELDS => to_json($payload), CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+        CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => false, CURLOPT_CONNECTTIMEOUT => 4, CURLOPT_TIMEOUT => 6,
+    ]);
+    $body = json_decode((string) curl_exec($curl), true);
+    $code = curl_errno($curl);
+    curl_close($curl);
+    if (!empty($body['result']['result']['deal'])) {
+        return 'Доставлено без суммы: ' . $reason;
+    }
+    return 'Ошибка доставки: ' . ((is_array($body) ? bitrix_error($body) : '') ?: ($code ? curl_strerror($code) : $reason));
+}
+
+/** Bitrix24 javobidagi xato matni, xato bo'lmasa bo'sh satr. */
+function bitrix_error(array $body): string
+{
+    $errors = $body['result']['result_error'] ?? [];
+    $error = $errors['deal'] ?? $body;
+    $text = is_array($error) ? (($error['error_description'] ?? '') ?: ($error['error'] ?? '')) : $error;
+    return trim(strip_tags((string) $text));
+}
+
 /** Shu telefonli kontakt ID'si, topilmasa yoki Bitrix24 javob bermasa 0. */
 function bitrix_contact(string $hook, string $phone): int
 {
@@ -119,14 +154,23 @@ function deliver(array $b, array $config): array
         if ($code === CURLE_OPERATION_TIMEDOUT) {
             $result[$i] = 'Время ожидания истекло';
         } elseif ($code !== CURLE_OK) {
-            $result[$i] = 'Ошибка доставки';
+            $result[$i] = 'Ошибка доставки: ' . curl_strerror($code);
         } elseif ($http < 200 || $http > 299) {
-            $result[$i] = 'Ошибка доставки (HTTP ' . $http . ')';
+            $result[$i] = 'Ошибка доставки (HTTP ' . $http . ')' . ($i === 0 && is_array($body) ? ': ' . bitrix_error($body) : '');
         } else {
             // batch ichidagi xato ham HTTP 200 bilan keladi, shuning uchun bitim ID'si alohida tekshiriladi.
             $made = $requests[$i][1] === 'deal' ? ($body['result']['result']['deal'] ?? null) : ($body[$requests[$i][1]] ?? null);
             $result[$i] = !empty($made) && empty($body['error']) ? 'Доставлено' : 'Ошибка доставки';
+            if ($requests[$i][1] === 'deal' && empty($made)) {
+                $reason = is_array($body) ? bitrix_error($body) : '';
+                $result[$i] = $reason !== '' ? bitrix_retry($requests[$i], $body, $reason) : 'Ошибка доставки: неожиданный ответ';
+            }
         }
+        if ($result[$i] !== 'Доставлено') {
+            error_log('Booking delivery ' . $b['id'] . ' #' . $i . ': ' . $result[$i]);
+        }
+        // Bazadagi ustun 100 belgidan oshmaydi.
+        $result[$i] = mb_substr($result[$i], 0, 100);
         curl_multi_remove_handle($multi, $handle);
     }
     curl_multi_close($multi);
