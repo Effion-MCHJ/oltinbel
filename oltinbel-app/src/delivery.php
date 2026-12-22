@@ -9,6 +9,8 @@ const BITRIX_FIELDS = [
 ];
 // Saytdan kelgan har bir bitim uchun "Тип клиента" qiymati.
 const BITRIX_CLIENT_TYPE = 'Заинтересован';
+// Sayt bitimlari tushadigan bosqich nomi. Voronkada topilmasa, bitim birinchi bosqichga tushadi.
+const BITRIX_STAGE = 'Web сайт';
 
 /**
  * Tanlangan voronkada bitim ochadigan batch so'rovi. Telefon bo'yicha kontakt topilsa, bitim unga ulanadi, topilmasa yangisi ochiladi.
@@ -27,9 +29,17 @@ function bitrix_deal(array $b, string $hook, int $category, string $comments): a
     if ($landing && preg_match('/^Расчёт на сайте: ([\d\s]+)/mu', $b['comment'], $m)) {
         $deal += ['OPPORTUNITY' => (int) preg_replace('/\D+/u', '', $m[1]), 'CURRENCY_ID' => 'UZS'];
     }
-    [$contact, $fields] = bitrix_lookup($hook, $b['phone']);
+    [$contact, $fields, $stages] = bitrix_lookup($hook, $b['phone'], $category);
     [$custom, $missing] = bitrix_custom($b, $fields);
     $deal += $custom;
+    foreach ($stages as $stage) {
+        if (bitrix_name((string) ($stage['NAME'] ?? '')) === bitrix_name(BITRIX_STAGE)) {
+            $deal['STAGE_ID'] = $stage['STATUS_ID'];
+        }
+    }
+    if (!isset($deal['STAGE_ID'])) {
+        array_unshift($missing, 'стадия ' . BITRIX_STAGE);
+    }
     $commands = [];
     if ($contact === 0) {
         $commands['contact'] = 'crm.contact.add?' . http_build_query(['fields' => [
@@ -73,10 +83,11 @@ function bitrix_custom(array $b, array $fields): array
     return [$custom, $missing];
 }
 
-/** Nomlarni katta-kichik harf va ortiqcha bo'shliqlarga qaramay solishtirish uchun. */
+/** Nomlarni katta-kichik harf, ortiqcha bo'shliq va bir xil ko'rinadigan lotin/kirill harflariga qaramay solishtirish uchun. */
 function bitrix_name(string $text): string
 {
-    return mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', $text)));
+    $text = mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', $text)));
+    return strtr($text, ['а' => 'a', 'е' => 'e', 'о' => 'o', 'р' => 'p', 'с' => 'c', 'у' => 'y', 'х' => 'x']);
 }
 
 /** Qiymatni maydon turiga moslaydi. Ro'yxatda mos variant bo'lmasa null. @param string|int $value @return string|int|null */
@@ -135,16 +146,17 @@ function bitrix_error(array $body): string
 }
 
 /**
- * Shu telefonli kontakt ID'si (topilmasa 0) va bitim maydonlari tavsifi. Bitrix24 javob bermasa, ikkalasi ham bo'sh.
- * @return array{0: int, 1: array}
+ * Shu telefonli kontakt ID'si (topilmasa 0), bitim maydonlari tavsifi va voronka bosqichlari. Bitrix24 javob bermasa, hammasi bo'sh.
+ * @return array{0: int, 1: array, 2: array}
  */
-function bitrix_lookup(string $hook, string $phone): array
+function bitrix_lookup(string $hook, string $phone, int $category): array
 {
     $curl = curl_init($hook . '/batch.json');
     curl_setopt_array($curl, [
         CURLOPT_POSTFIELDS => to_json(['halt' => 0, 'cmd' => [
             'found' => 'crm.duplicate.findbycomm?' . http_build_query(['entity_type' => 'CONTACT', 'type' => 'PHONE', 'values' => [$phone]]),
             'fields' => 'crm.item.fields?entityTypeId=2&useOriginalUfNames=Y',
+            'stages' => 'crm.status.list?' . http_build_query(['filter' => ['ENTITY_ID' => 'DEAL_STAGE' . ($category ? '_' . $category : '')]]),
         ]]),
         CURLOPT_HTTPHEADER => ['Content-Type: application/json'], CURLOPT_RETURNTRANSFER => true,
         CURLOPT_FOLLOWLOCATION => false, CURLOPT_CONNECTTIMEOUT => 3, CURLOPT_TIMEOUT => 5,
@@ -152,7 +164,7 @@ function bitrix_lookup(string $hook, string $phone): array
     $body = json_decode((string) curl_exec($curl), true);
     curl_close($curl);
     $result = $body['result']['result'] ?? [];
-    return [(int) ($result['found']['CONTACT'][0] ?? 0), $result['fields']['fields'] ?? []];
+    return [(int) ($result['found']['CONTACT'][0] ?? 0), $result['fields']['fields'] ?? [], $result['stages'] ?? []];
 }
 
 /** Arizani Bitrix24 va Telegram'ga parallel yuboradi. @return array{0: string, 1: string} */
