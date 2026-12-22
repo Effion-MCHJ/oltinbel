@@ -1,6 +1,49 @@
 <?php
 declare(strict_types=1);
 
+/**
+ * Tanlangan voronkada bitim ochadigan batch so'rovi. Telefon bo'yicha kontakt topilsa, bitim unga ulanadi, topilmasa yangisi ochiladi.
+ * @return array{0: string, 1: string, 2: array}
+ */
+function bitrix_deal(array $b, string $hook, int $category, string $comments): array
+{
+    $landing = ($b['rate'] ?? '') === 'newyear2027';
+    $deal = [
+        'TITLE' => ($landing ? 'Новый год · ' : 'Заявка с сайта · ') . $b['name'],
+        'CATEGORY_ID' => $category, 'SOURCE_ID' => 'WEB',
+        // Kontakt ochilmay qolsa ham telefon bitimda ko'rinadi.
+        'COMMENTS' => 'Телефон: ' . $b['phone'] . "\n" . $comments,
+    ];
+    // Sahifadagi hisob faqat taxminiy summa: menejer tasdiqlaydi.
+    if ($landing && preg_match('/^Расчёт на сайте: ([\d\s]+)/mu', $b['comment'], $m)) {
+        $deal += ['OPPORTUNITY' => (int) preg_replace('/\D+/u', '', $m[1]), 'CURRENCY_ID' => 'UZS'];
+    }
+    $contact = bitrix_contact($hook, $b['phone']);
+    $commands = [];
+    if ($contact === 0) {
+        $commands['contact'] = 'crm.contact.add?' . http_build_query(['fields' => [
+            'NAME' => $b['name'], 'PHONE' => [['VALUE' => $b['phone'], 'VALUE_TYPE' => 'WORK']], 'SOURCE_ID' => 'WEB',
+        ]]);
+    }
+    $commands['deal'] = 'crm.deal.add?' . http_build_query(['fields' => $deal])
+        . '&fields[CONTACT_IDS][0]=' . ($contact ?: '$result[contact]');
+    return [$hook . '/batch.json', 'deal', ['halt' => 0, 'cmd' => $commands]];
+}
+
+/** Shu telefonli kontakt ID'si, topilmasa yoki Bitrix24 javob bermasa 0. */
+function bitrix_contact(string $hook, string $phone): int
+{
+    $curl = curl_init($hook . '/crm.duplicate.findbycomm.json');
+    curl_setopt_array($curl, [
+        CURLOPT_POSTFIELDS => to_json(['entity_type' => 'CONTACT', 'type' => 'PHONE', 'values' => [$phone]]),
+        CURLOPT_HTTPHEADER => ['Content-Type: application/json'], CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_FOLLOWLOCATION => false, CURLOPT_CONNECTTIMEOUT => 3, CURLOPT_TIMEOUT => 3,
+    ]);
+    $body = json_decode((string) curl_exec($curl), true);
+    curl_close($curl);
+    return (int) ($body['result']['CONTACT'][0] ?? 0);
+}
+
 /** Arizani Bitrix24 va Telegram'ga parallel yuboradi. @return array{0: string, 1: string} */
 function deliver(array $b, array $config): array
 {
@@ -22,10 +65,15 @@ function deliver(array $b, array $config): array
     if ($hook !== '') {
         $result[0] = 'Ошибка настройки';
         if (preg_match('~^https://[^/\s]+/rest/\d+/[a-z\d_-]+/?$~Di', $hook)) {
-            $requests[0] = [rtrim($hook, '/') . '/crm.lead.add.json', 'result', ['fields' => [
-                'TITLE' => 'Заявка с сайта · ' . $b['name'], 'NAME' => $b['name'],
-                'PHONE' => [['VALUE' => $b['phone'], 'VALUE_TYPE' => 'WORK']], 'COMMENTS' => $comments, 'SOURCE_ID' => 'WEB',
-            ]]];
+            $category = trim((string) ($config['bitrix24_category_id'] ?? ''));
+            if ($category === '') {
+                $requests[0] = [rtrim($hook, '/') . '/crm.lead.add.json', 'result', ['fields' => [
+                    'TITLE' => 'Заявка с сайта · ' . $b['name'], 'NAME' => $b['name'],
+                    'PHONE' => [['VALUE' => $b['phone'], 'VALUE_TYPE' => 'WORK']], 'COMMENTS' => $comments, 'SOURCE_ID' => 'WEB',
+                ]]];
+            } elseif (ctype_digit($category)) {
+                $requests[0] = bitrix_deal($b, rtrim($hook, '/'), (int) $category, $comments);
+            }
         }
     }
     $token = $config['telegram_bot_token'];
@@ -75,7 +123,9 @@ function deliver(array $b, array $config): array
         } elseif ($http < 200 || $http > 299) {
             $result[$i] = 'Ошибка доставки (HTTP ' . $http . ')';
         } else {
-            $result[$i] = is_array($body) && !empty($body[$requests[$i][1]]) && empty($body['error']) ? 'Доставлено' : 'Ошибка доставки';
+            // batch ichidagi xato ham HTTP 200 bilan keladi, shuning uchun bitim ID'si alohida tekshiriladi.
+            $made = $requests[$i][1] === 'deal' ? ($body['result']['result']['deal'] ?? null) : ($body[$requests[$i][1]] ?? null);
+            $result[$i] = !empty($made) && empty($body['error']) ? 'Доставлено' : 'Ошибка доставки';
         }
         curl_multi_remove_handle($multi, $handle);
     }
