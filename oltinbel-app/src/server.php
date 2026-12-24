@@ -443,12 +443,12 @@ final class Server
         // Yangi yil sotuv sahifasi: oltinbel.uz/newyear
         if ($path === '/newyear') {
             ['settings' => $settings] = $this->store->content();
-            return self::html(landing($settings, landing_select_language($_GET['lang'] ?? null), $this->origin(), $path, $indexable));
+            return self::html(landing($settings, landing_select_language($_GET['lang'] ?? null), $this->origin(), $indexable));
         }
         switch ($path) {
             case '/':
                 ['settings' => $settings, 'items' => $items] = $this->store->content();
-                return self::html(home($settings, $items, $siteUrl, $indexable, select_language($_GET['lang'] ?? null)));
+                return self::html(home($settings, $items, $siteUrl, $indexable, select_language($_GET['lang'] ?? null), verification_tags($this->config)));
             case '/admin':
                 if (!$this->isAdmin()) {
                     return self::html(login_page($this->ready()));
@@ -461,7 +461,8 @@ final class Server
                 $rules = $indexable ? "Allow: /\nDisallow: /admin\nDisallow: /api/\nSitemap: $siteUrl/sitemap.xml" : 'Disallow: /';
                 return [200, ['Content-Type' => 'text/plain; charset=utf-8'], "User-agent: *\n$rules\n"];
             case '/sitemap.xml':
-                $urls = $indexable ? implode('', array_map(static fn (string $lang): string => '<url><loc>' . esc($siteUrl . language_path($lang)) . '</loc></url>', array_keys(LANGUAGES))) . '<url><loc>' . esc($siteUrl . '/newyear') . '</loc></url>' : '';
+                $paths = $indexable ? array_merge(array_map('language_path', array_keys(LANGUAGES)), array_map('landing_path', array_keys(LANDING_LANGUAGES))) : [];
+                $urls = implode('', array_map(static fn (string $page): string => '<url><loc>' . esc($siteUrl . $page) . '</loc></url>', $paths));
                 return [200, ['Content-Type' => 'application/xml; charset=utf-8'], '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . $urls . '</urlset>'];
         }
         return self::html(message_page('Страница не найдена', '<p class="mt-5"><a class="btn" href="/">На главную</a></p>'), 404);

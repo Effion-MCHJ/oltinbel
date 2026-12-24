@@ -223,6 +223,12 @@ function landing_select_language($value): string
     return is_string($value) && isset(LANDING_LANGUAGES[$value]) ? $value : 'ru';
 }
 
+/** Sahifaning yagona (canonical) manzili: rus tili parametrsiz. */
+function landing_path(string $lang): string
+{
+    return '/newyear' . ($lang === 'ru' ? '' : '?lang=' . $lang);
+}
+
 function landing_icon(string $name): string
 {
     $paths = [
@@ -236,7 +242,7 @@ function landing_icon(string $name): string
     return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $paths[$name] . '</svg>';
 }
 
-function landing(array $s, string $lang, string $origin, string $path, bool $indexable): string
+function landing(array $s, string $lang, string $origin, bool $indexable): string
 {
     $x = landing_text($lang);
     $tag = ['uz' => 'uz-Latn', 'uz-cyrl' => 'uz-Cyrl'][$lang] ?? $lang;
@@ -249,7 +255,7 @@ function landing(array $s, string $lang, string $origin, string $path, bool $ind
     $phone = LANDING_PHONE;
     $tel = esc('tel:' . preg_replace('/[^\d+]/', '', $phone));
     $phone = esc($phone);
-    $canonical = esc($origin . $path);
+    $canonical = esc($origin . landing_path($lang));
     $ogImage = esc($origin . '/media/hero-winter.webp');
     $year = '2027';
     $phoneIcon = landing_icon('phone');
@@ -275,7 +281,7 @@ function landing(array $s, string $lang, string $origin, string $path, bool $ind
     $counter = static fn (string $name, string $label, int $value, int $min): string => '<div class="lb-field"><span>' . esc($label) . '</span><div class="lb-step"><button type="button" data-step="-1" aria-label="−">−</button>'
         . '<input name="' . $name . '" type="number" inputmode="numeric" min="' . $min . '" max="6" value="' . $value . '" aria-label="' . esc($label) . '"><button type="button" data-step="1" aria-label="+">+</button></div></div>';
     $config = esc(to_json(['rooms' => array_map(static fn (array $r): array => $r + ['label' => $r['name'][$lang]], $rooms), 'pricing' => landing_pricing(), 'text' => array_intersect_key($x, array_flip(['nights', 'tooMany', 'tooManyAdults', 'badDates', 'sending', 'send', 'fail', 'kid04', 'kid511', 'adult12', 'nyNights', 'regNights', 'estimate'])), 'sum' => $sum, 'locale' => $tag, 'lang' => $lang]));
-    $alternates = each(LANDING_LANGUAGES, static fn (string $label, string $key): string => '<link rel="alternate" hreflang="' . (['uz' => 'uz-Latn', 'uz-cyrl' => 'uz-Cyrl'][$key] ?? $key) . '" href="' . esc($canonical . '?lang=' . $key) . '">');
+    $alternates = each(LANDING_LANGUAGES, static fn (string $label, string $key): string => '<link rel="alternate" hreflang="' . (['uz' => 'uz-Latn', 'uz-cyrl' => 'uz-Cyrl'][$key] ?? $key) . '" href="' . esc($origin . landing_path($key)) . '">') . '<link rel="alternate" hreflang="x-default" href="' . esc($origin . landing_path('ru')) . '">';
     $robots = $indexable ? '' : '<meta name="robots" content="noindex">';
     $address = esc($s['address'] ?? '');
     $map = esc(safe_url($s['map'] ?? ''));
@@ -287,7 +293,7 @@ function landing(array $s, string $lang, string $origin, string $path, bool $ind
     return <<<HTML
 <!doctype html><html lang="$tag"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{$e('title')}</title><meta name="description" content="{$e('description')}">$robots
-<link rel="canonical" href="{$canonical}?lang=$lang">$alternates
+<link rel="canonical" href="$canonical"><meta property="og:url" content="$canonical">$alternates
 <meta property="og:title" content="{$e('title')}"><meta property="og:description" content="{$e('description')}"><meta property="og:image" content="$ogImage"><meta property="og:type" content="website">
 <meta name="theme-color" content="#14281d"><link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="/landing/landing.css?v=6"><script src="/landing/landing.js?v=3" defer></script></head>

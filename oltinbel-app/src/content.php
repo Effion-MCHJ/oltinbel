@@ -23,6 +23,11 @@ return [
         'mapEmbed' => 'https://yandex.uz/map-widget/v1/?ll=69.834285%2C41.318188&z=14',
         'promo' => '',
         'promoOn' => false,
+        'seoTitle' => 'OLTIN BEL Resort — горный курорт и отель в Паркенте, Кумушкан',
+        'seoDescription' => 'Горный отель «Олтин Бель» в Кумушкане, Паркентский район Ташкентской области. Номера, бассейн, сауна, хаммам, картинг и горные санки. Забронируйте отдых онлайн.',
+    ],
+    // Avvalgi boshlang'ich SEO matnlari: bazada aynan shular saqlangan bo'lsa, o'rniga yangilari ishlatiladi.
+    'oldSeo' => [
         'seoTitle' => 'OLTIN BEL Resort — горный отель в Кумушкане',
         'seoDescription' => 'Гостиница в Паркентском районе. Картинг, горные санки и отдых для всей семьи. Подайте заявку на бронирование.',
     ],

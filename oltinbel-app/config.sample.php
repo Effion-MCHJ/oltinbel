@@ -18,6 +18,9 @@ return [
     'site_url' => '',
     // Sayt mehmonlarga ochilganda true qiling: qidiruv tizimlari indekslay boshlaydi.
     'indexable' => false,
+    // Search Console va Yandex Webmaster bergan metategning faqat content="..." ichidagi kodi.
+    'google_verification' => '',
+    'yandex_verification' => '',
 
     // Bo'sh qolsa, arizalar faqat /admin jurnalida ko'rinadi.
     'telegram_bot_token' => '',

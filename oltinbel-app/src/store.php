@@ -48,6 +48,11 @@ final class Store
                 $items[$row['id']] = ['id' => $row['id'], 'kind' => $row['kind']] + $item;
             }
         }
+        foreach ($data['oldSeo'] as $key => $old) {
+            if ($settings[$key] === $old) {
+                $settings[$key] = $data['defaults'][$key];
+            }
+        }
         $items = array_values($items);
         $collator = class_exists('Collator') ? new Collator('ru') : null;
         usort($items, static fn (array $a, array $b): int => $a['order'] <=> $b['order']

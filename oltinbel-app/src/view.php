@@ -381,32 +381,52 @@ function language_menu(string $locale, Closure $t): string
     return '<details class="language-menu"><summary aria-label="' . $t('Язык сайта') . '">' . LANGUAGES[$locale]['short'] . '</summary><div class="language-options" role="group" aria-label="' . $t('Язык сайта') . '">' . $links . '</div></details>';
 }
 
-function home_head(array $s, string $siteUrl, bool $indexable, string $locale): string
+/** Google va Yandex'da sayt egaligini tasdiqlovchi metateglar. */
+function verification_tags(array $config): string
+{
+    return each(['google-site-verification' => 'google_verification', 'yandex-verification' => 'yandex_verification'], static function (string $key, string $name) use ($config): string {
+        $code = trim((string) ($config[$key] ?? ''));
+        return $code !== '' ? '<meta name="' . $name . '" content="' . esc($code) . '">' : '';
+    });
+}
+
+/** @param string[] $amenities */
+function home_head(array $s, string $siteUrl, bool $indexable, string $locale, array $amenities, string $verification): string
 {
     $language = LANGUAGES[$locale];
     $description = esc($s['seoDescription']);
     $title = esc($s['seoTitle']);
+    $siteName = esc($s['name']);
     $pageUrl = $siteUrl !== '' ? $siteUrl . language_path($locale) : '';
     $data = ['@context' => 'https://schema.org', '@type' => 'Hotel', 'name' => $s['name'], 'description' => $s['seoDescription'],
-        'address' => ['@type' => 'PostalAddress', 'streetAddress' => $s['address'], 'addressRegion' => $s['region']]] + ($pageUrl !== '' ? ['url' => $pageUrl] : []);
+        'address' => ['@type' => 'PostalAddress', 'streetAddress' => $s['address'], 'addressRegion' => $s['region'], 'addressCountry' => 'UZ']] + ($pageUrl !== '' ? ['url' => $pageUrl] : []);
+    $hero = safe_url($s['hero']) === '' ? '' : ($s['hero'][0] === '/' ? $siteUrl : '') . $s['hero'];
+    $data += array_filter([
+        'image' => strncmp($hero, 'https://', 8) === 0 ? $hero : '',
+        'telephone' => $s['phone'],
+        'email' => $s['email'],
+        'hasMap' => $s['map'],
+        'sameAs' => array_values(array_filter(array_map(static fn (string $key): string => safe_url($s[$key]) !== '' ? $s[$key] : '', array_keys(SOCIAL)))),
+        'amenityFeature' => array_map(static fn (string $name): array => ['@type' => 'LocationFeatureSpecification', 'name' => $name, 'value' => true], $amenities),
+    ]);
     $links = '';
     if ($siteUrl !== '') {
         $links = '<link rel="canonical" href="' . esc($pageUrl) . '"><meta property="og:url" content="' . esc($pageUrl) . '">'
             . each(LANGUAGES, static fn (array $value, string $key): string => '<link rel="alternate" hreflang="' . $value['tag'] . '" href="' . esc($siteUrl . language_path($key)) . '">')
             . '<link rel="alternate" hreflang="x-default" href="' . esc($siteUrl) . '/">'
-            . (safe_url($s['hero']) !== '' ? '<meta property="og:image" content="' . ($s['hero'][0] === '/' ? esc($siteUrl) : '') . safe_url($s['hero']) . '">' : '');
+            . ($hero !== '' ? '<meta property="og:image" content="' . esc($hero) . '"><meta name="twitter:card" content="summary_large_image">' : '');
     }
     $robots = $indexable ? '' : '<meta name="robots" content="noindex,nofollow">';
     // HEX bayroqlari matn ichidagi </script> blokni yopib yuborishining oldini oladi.
     $json = to_json($data, JSON_HEX_TAG | JSON_HEX_AMP);
     return <<<HTML
-<meta name="description" content="$description"><meta property="og:type" content="website"><meta property="og:locale" content="{$language['og']}"><meta property="og:title" content="$title"><meta property="og:description" content="$description">
+<meta name="description" content="$description"><meta property="og:type" content="website"><meta property="og:site_name" content="{$siteName}"><meta property="og:locale" content="{$language['og']}"><meta property="og:title" content="$title"><meta property="og:description" content="$description">
 $links
-$robots<script type="application/ld+json">$json</script>
+$robots$verification<script type="application/ld+json">$json</script>
 HTML;
 }
 
-function home(array $s, array $items, string $siteUrl, bool $indexable, string $locale): string
+function home(array $s, array $items, string $siteUrl, bool $indexable, string $locale, string $verification = ''): string
 {
     $tag = LANGUAGES[$locale]['tag'];
     $t = translator($locale);
@@ -509,5 +529,5 @@ $film
 <dialog id="reservation" aria-labelledby="reservation-title"><div class="dialog-head"><h2 class="!text-3xl" id="reservation-title">{$t('Заявка на бронирование')}</h2><button class="btn outline" type="button" data-close>{$t('Закрыть')}</button></div>$modalForm</dialog>
 <dialog id="success" aria-labelledby="success-title"><div class="book-form grid gap-4"><h2 class="!text-3xl" id="success-title">{$t('Заявка принята')}</h2><p>{$t('Менеджер свяжется с вами по указанному телефону.')}</p><button class="btn" type="button" data-close>{$t('Готово')}</button></div></dialog></div>
 HTML;
-    return shell($s['seoTitle'], $body, ['head' => home_head($s, $siteUrl, $indexable, $locale), 'script' => 'guest.js', 'lang' => $tag]);
+    return shell($s['seoTitle'], $body, ['head' => home_head($s, $siteUrl, $indexable, $locale, array_column($facilities, 'title'), $verification), 'script' => 'guest.js', 'lang' => $tag]);
 }
